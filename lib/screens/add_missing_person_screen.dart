@@ -3,6 +3,9 @@ import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 class AddMissingPersonScreen extends StatefulWidget {
   const AddMissingPersonScreen({super.key});
 
@@ -46,9 +49,63 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
     }
   }
 
-  void _submit() {
-    // TODO: integrate Firebase later
-    Navigator.pop(context);
+  Future<void> _submit() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("User not logged in")),
+      );
+      return;
+    }
+
+    if (_nameController.text.isEmpty ||
+        _ageController.text.isEmpty ||
+        _gender == null ||
+        _lastSeenDate == null ||
+        _lastSeenLocationController.text.isEmpty ||
+        _contactNameController.text.isEmpty ||
+        _contactPhoneController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please fill all fields")),
+      );
+      return;
+    }
+
+    final missingPersonData = {
+      "name": _nameController.text.trim(),
+      "age": _ageController.text.trim(),
+      "gender": _gender,
+      "lastSeenDate": _lastSeenDate != null
+          ? DateFormat('yyyy-MM-dd').format(_lastSeenDate!)
+          : null,
+      "lastSeenLocation": _lastSeenLocationController.text.trim(),
+      "contactName": _contactNameController.text.trim(),
+      "contactPhone": _contactPhoneController.text.trim(),
+      "photo": _pickedImage?.path,
+      "addedBy": {
+        "uid": user.uid,
+        "email": user.email,
+        "displayName": user.displayName,
+      },
+      "timestamp": FieldValue.serverTimestamp(),
+      "userId": user.uid,
+    };
+
+    try {
+      await FirebaseFirestore.instance
+          .collection("missingPersons")
+          .add(missingPersonData);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Missing person added successfully!")),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
+    }
   }
 
   @override
@@ -60,6 +117,7 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Name
             TextField(
               controller: _nameController,
               decoration: const InputDecoration(
@@ -68,6 +126,8 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
               ),
             ),
             const SizedBox(height: 15),
+
+            // Age
             TextField(
               controller: _ageController,
               decoration: const InputDecoration(
@@ -116,6 +176,7 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
             ),
             const SizedBox(height: 15),
 
+            // Last seen location
             TextField(
               controller: _lastSeenLocationController,
               decoration: const InputDecoration(
@@ -125,6 +186,7 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
             ),
             const SizedBox(height: 15),
 
+            // Contact person name
             TextField(
               controller: _contactNameController,
               decoration: const InputDecoration(
@@ -134,6 +196,7 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
             ),
             const SizedBox(height: 15),
 
+            // Contact phone
             TextField(
               controller: _contactPhoneController,
               decoration: const InputDecoration(

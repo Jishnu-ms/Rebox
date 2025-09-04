@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class ReportSightingScreen extends StatefulWidget {
   const ReportSightingScreen({super.key});
@@ -9,10 +11,11 @@ class ReportSightingScreen extends StatefulWidget {
 }
 
 class _ReportSightingScreenState extends State<ReportSightingScreen> {
-  final _nameController = TextEditingController();
-  final _ageController = TextEditingController();
-  final _locationController = TextEditingController();
-  final _notesController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _ageController = TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+
   DateTime? _sightingDate;
 
   Future<void> _pickDate() async {
@@ -23,15 +26,56 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
       lastDate: DateTime.now(),
     );
     if (picked != null) {
-      setState(() {
-        _sightingDate = picked;
-      });
+      setState(() => _sightingDate = picked);
     }
   }
 
-  void _submit() {
-    // TODO: Save to backend or Firebase
-    Navigator.pop(context);
+  Future<void> _submit() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("User not logged in")));
+      return;
+    }
+
+    if (_nameController.text.isEmpty ||
+        _ageController.text.isEmpty ||
+        _locationController.text.isEmpty ||
+        _sightingDate == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Please fill all fields")));
+      return;
+    }
+
+    final sightingData = {
+      "name": _nameController.text.trim(),
+      "age": _ageController.text.trim(),
+      "location": _locationController.text.trim(),
+      "date": DateFormat('yyyy-MM-dd').format(_sightingDate!),
+      "notes": _notesController.text.trim(),
+      "addedBy": {
+        "uid": user.uid,
+        "email": user.email,
+        "displayName": user.displayName,
+      },
+      "timestamp": FieldValue.serverTimestamp(),
+      "userId": user.uid,
+    };
+
+    try {
+      await FirebaseFirestore.instance
+          .collection("personSightings")
+          .add(sightingData);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Sighting reported successfully!")),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
+    }
   }
 
   @override
@@ -43,6 +87,7 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Name
             TextField(
               controller: _nameController,
               decoration: const InputDecoration(
@@ -51,6 +96,8 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
               ),
             ),
             const SizedBox(height: 15),
+
+            // Age
             TextField(
               controller: _ageController,
               decoration: const InputDecoration(
@@ -60,6 +107,8 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 15),
+
+            // Location
             TextField(
               controller: _locationController,
               decoration: const InputDecoration(
@@ -68,6 +117,8 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
               ),
             ),
             const SizedBox(height: 15),
+
+            // Date Picker
             InkWell(
               onTap: _pickDate,
               child: InputDecorator(
@@ -83,6 +134,8 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
               ),
             ),
             const SizedBox(height: 15),
+
+            // Notes
             TextField(
               controller: _notesController,
               decoration: const InputDecoration(
@@ -92,15 +145,17 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
               maxLines: 3,
             ),
             const SizedBox(height: 30),
+
+            // Submit Button
             ElevatedButton(
+              onPressed: _submit,
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
                 backgroundColor: Colors.teal,
+                padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              onPressed: _submit,
               child: const Text(
                 "Submit",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),

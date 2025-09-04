@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:missing_found_app/screens/profile_screen.dart';
+import 'package:missing_found_app/screens/reports_screen.dart';
 
 // Import other screens...
 import 'add_missing_item_screen.dart';
@@ -77,6 +78,20 @@ class HomeScreen extends StatelessWidget {
               );
             },
           ),
+
+          DashboardButton(
+  title: "View Reports",
+  icon: Icons.report_gmailerrorred_rounded,
+  color1: Colors.teal,
+  color2: Colors.green,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => ReportsScreen()),
+    );
+  },
+),
+
 
           DashboardButton(
   title: "Profile",

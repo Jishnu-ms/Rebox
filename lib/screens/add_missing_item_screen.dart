@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
-
 import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AddMissingItemScreen extends StatefulWidget {
   const AddMissingItemScreen({super.key});
@@ -12,8 +13,6 @@ class AddMissingItemScreen extends StatefulWidget {
 }
 
 class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
-  final _formKey = GlobalKey<FormState>();
-
   final TextEditingController _itemNameController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
@@ -30,53 +29,77 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
     "Other"
   ];
 
+  final ImagePicker _picker = ImagePicker();
+
   Future<void> _pickDate() async {
-    DateTime? picked = await showDatePicker(
+    final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
     );
     if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-      });
+      setState(() => _selectedDate = picked);
     }
   }
 
   Future<void> _pickImage() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? image =
-        await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
     if (image != null) {
-      setState(() {
-        _pickedImage = File(image.path);
-      });
+      setState(() => _pickedImage = File(image.path));
     }
   }
 
-  void _submitForm() {
-    if (_formKey.currentState!.validate()) {
-      // Collect data
-      final itemData = {
-        "itemName": _itemNameController.text,
-        "description": _descController.text,
-        "category": _selectedCategory,
-        "dateLost": _selectedDate != null
-            ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-            : null,
-        "location": _locationController.text,
-        "photo": _pickedImage?.path,
-      };
+  Future<void> _submit() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("User not logged in")));
+      return;
+    }
 
-      // TODO: Send to Firebase
-      print("Submitted: $itemData");
+    if (_itemNameController.text.isEmpty ||
+        _descController.text.isEmpty ||
+        _selectedCategory == null ||
+        _selectedDate == null ||
+        _locationController.text.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Please fill all fields")));
+      return;
+    }
+
+    final missingItemData = {
+      "itemName": _itemNameController.text.trim(),
+      "description": _descController.text.trim(),
+      "category": _selectedCategory,
+      "dateLost": DateFormat('yyyy-MM-dd').format(_selectedDate!),
+      "location": _locationController.text.trim(),
+      "photo": _pickedImage?.path,
+      "addedBy": {
+        "uid": user.uid,
+        "email": user.email,
+        "displayName": user.displayName,
+      },
+      "timestamp": FieldValue.serverTimestamp(),
+      "userId": user.uid,
+    };
+
+    try {
+      await FirebaseFirestore.instance
+          .collection("missing_items")
+          .add(missingItemData);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Item submitted successfully!")),
+        const SnackBar(content: Text("Missing item added successfully!")),
       );
 
       Navigator.pop(context);
+    } catch (e) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
     }
   }
 
@@ -85,131 +108,114 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text("Add Missing Item")),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Item Name
-              TextFormField(
-                controller: _itemNameController,
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Item Name
+            TextField(
+              controller: _itemNameController,
+              decoration: const InputDecoration(
+                labelText: "Item Name",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Description
+            TextField(
+              controller: _descController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: "Description",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Category dropdown
+            DropdownButtonFormField<String>(
+              value: _selectedCategory,
+              decoration: const InputDecoration(
+                labelText: "Category",
+                border: OutlineInputBorder(),
+              ),
+              items: _categories
+                  .map((cat) => DropdownMenuItem(
+                        value: cat,
+                        child: Text(cat),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                setState(() {
+                  _selectedCategory = val;
+                });
+              },
+            ),
+            const SizedBox(height: 15),
+
+            // Date picker
+            InkWell(
+              onTap: _pickDate,
+              child: InputDecorator(
                 decoration: const InputDecoration(
-                  labelText: "Item Name",
+                  labelText: "Date Lost",
                   border: OutlineInputBorder(),
                 ),
-                validator: (value) =>
-                    value!.isEmpty ? "Please enter item name" : null,
-              ),
-              const SizedBox(height: 16),
-
-              // Description
-              TextFormField(
-                controller: _descController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: "Description",
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) =>
-                    value!.isEmpty ? "Please enter description" : null,
-              ),
-              const SizedBox(height: 16),
-
-              // Category Dropdown
-              DropdownButtonFormField<String>(
-                value: _selectedCategory,
-                items: _categories
-                    .map((cat) =>
-                        DropdownMenuItem(value: cat, child: Text(cat)))
-                    .toList(),
-                onChanged: (value) => setState(() => _selectedCategory = value),
-                decoration: const InputDecoration(
-                  labelText: "Category",
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) =>
-                    value == null ? "Please select a category" : null,
-              ),
-              const SizedBox(height: 16),
-
-              // Date Lost
-              InkWell(
-                onTap: _pickDate,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: "Date Lost",
-                    border: OutlineInputBorder(),
-                  ),
-                  child: Text(
-                    _selectedDate != null
-                        ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-                        : "Select Date",
-                    style: TextStyle(
-                      color: _selectedDate != null
-                          ? Colors.black
-                          : Colors.grey.shade600,
-                    ),
-                  ),
+                child: Text(
+                  _selectedDate == null
+                      ? "Select Date"
+                      : DateFormat.yMMMd().format(_selectedDate!),
                 ),
               ),
-              const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 15),
 
-              // Location Lost
-              TextFormField(
-                controller: _locationController,
-                decoration: const InputDecoration(
-                  labelText: "Location Lost",
-                  border: OutlineInputBorder(),
+            // Location
+            TextField(
+              controller: _locationController,
+              decoration: const InputDecoration(
+                labelText: "Location Lost",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Photo upload
+            Row(
+              children: [
+                ElevatedButton.icon(
+                  onPressed: _pickImage,
+                  icon: const Icon(Icons.photo),
+                  label: const Text("Upload Photo"),
                 ),
-                validator: (value) =>
-                    value!.isEmpty ? "Please enter location" : null,
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(width: 10),
+                _pickedImage != null
+                    ? CircleAvatar(
+                        radius: 30,
+                        backgroundImage: FileImage(_pickedImage!),
+                      )
+                    : const Text("No photo selected"),
+              ],
+            ),
+            const SizedBox(height: 30),
 
-              // Photo Upload
-              Row(
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: _pickImage,
-                    icon: const Icon(Icons.photo_camera),
-                    label: const Text("Upload Photo"),
-                  ),
-                  const SizedBox(width: 12),
-                  _pickedImage != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            _pickedImage!,
-                            height: 60,
-                            width: 60,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : const Text("No image selected"),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _submitForm,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    "Submit",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
+            // Submit button
+            ElevatedButton(
+              onPressed: _submit,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.teal,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-            ],
-          ),
+              child: const Text(
+                "Submit",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
         ),
       ),
     );
