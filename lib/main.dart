@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
-import 'screens/registration_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:missing_found_app/screens/registration_screen.dart';
+import 'firebase_options.dart'; // Generated via flutterfire configure
 
-void main() {
-  runApp(const MissingFoundApp());
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  runApp(const MyApp());
 }
 
-class MissingFoundApp extends StatelessWidget {
-  const MissingFoundApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +27,7 @@ class MissingFoundApp extends StatelessWidget {
         primarySwatch: Colors.teal,
         scaffoldBackgroundColor: Colors.grey[100],
       ),
-      home: const RegistrationScreen(), // Directly load RegistrationScreen
+      home: const RegistrationScreen(),
     );
   }
 }

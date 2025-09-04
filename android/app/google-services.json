@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1030762134814",
+    "project_id": "found-app-1bcba",
+    "storage_bucket": "found-app-1bcba.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1030762134814:android:8da5de0a9154d5b63b9d0f",
+        "android_client_info": {
+          "package_name": "com.example.missing_found_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDqhr3BMcBFiNly6SMqCxy3gyiM_neI4Io"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

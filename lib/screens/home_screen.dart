@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:missing_found_app/screens/profile_screen.dart';
 
-// Import your screens
+// Import other screens...
 import 'add_missing_item_screen.dart';
 import 'add_missing_person_screen.dart';
 import 'add_received_item_screen.dart';
@@ -8,7 +10,8 @@ import 'report_sighting_screen.dart';
 import 'categories_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final User? user;
+  const HomeScreen({super.key, this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -17,9 +20,9 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.teal,
-        title: const Text(
-          "Missing & Found Dashboard",
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          "Welcome, ${user?.displayName ?? 'User'}",
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
@@ -74,6 +77,22 @@ class HomeScreen extends StatelessWidget {
               );
             },
           ),
+
+          DashboardButton(
+  title: "Profile",
+  icon: Icons.account_circle_rounded,
+  color1: Colors.teal.shade400,
+  color2: Colors.teal.shade700,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileScreen(user: user),
+      ),
+    );
+  },
+),
+
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -90,6 +109,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
+
 
 // 🔹 Reusable Dashboard Button (full-width, rounded, modern)
 class DashboardButton extends StatelessWidget {
