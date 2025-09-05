@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:missing_found_app/screens/registration_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart'; // Generated via flutterfire configure
-
+import 'screens/main_screen.dart';
+import 'screens/registration_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Initialize Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-
   runApp(const MyApp());
 }
 
@@ -27,7 +25,9 @@ class MyApp extends StatelessWidget {
         primarySwatch: Colors.teal,
         scaffoldBackgroundColor: Colors.grey[100],
       ),
-      home: const RegistrationScreen(),
+      home: FirebaseAuth.instance.currentUser == null
+          ? const RegistrationScreen()
+          : const MainScreen(),
     );
   }
 }

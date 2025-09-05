@@ -15,6 +15,7 @@ class AddMissingPersonScreen extends StatefulWidget {
 
 class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
   final _nameController = TextEditingController();
+  final _descController = TextEditingController(); // <-- Description controller
   final _ageController = TextEditingController();
   final _lastSeenLocationController = TextEditingController();
   final _contactNameController = TextEditingController();
@@ -59,6 +60,7 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
     }
 
     if (_nameController.text.isEmpty ||
+        _descController.text.isEmpty || // <-- Check description
         _ageController.text.isEmpty ||
         _gender == null ||
         _lastSeenDate == null ||
@@ -73,12 +75,13 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
 
     final missingPersonData = {
       "name": _nameController.text.trim(),
+      "description": _descController.text.trim(), // <-- Add description
       "age": _ageController.text.trim(),
       "gender": _gender,
       "lastSeenDate": _lastSeenDate != null
           ? DateFormat('yyyy-MM-dd').format(_lastSeenDate!)
           : null,
-      "lastSeenLocation": _lastSeenLocationController.text.trim(),
+      "location": _lastSeenLocationController.text.trim(),
       "contactName": _contactNameController.text.trim(),
       "contactPhone": _contactPhoneController.text.trim(),
       "photo": _pickedImage?.path,
@@ -124,6 +127,17 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
                 labelText: "Full Name",
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 15),
+
+            // Description
+            TextField(
+              controller: _descController,
+              decoration: const InputDecoration(
+                labelText: "Description",
+                border: OutlineInputBorder(),
+              ),
+              maxLines: 3, // Multi-line input
             ),
             const SizedBox(height: 15),
 

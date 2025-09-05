@@ -15,7 +15,10 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
   final TextEditingController _ageController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _contactController = TextEditingController();
+  final TextEditingController _relationController = TextEditingController();
 
+  String? _gender;
   DateTime? _sightingDate;
 
   Future<void> _pickDate() async {
@@ -40,19 +43,23 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
 
     if (_nameController.text.isEmpty ||
         _ageController.text.isEmpty ||
+        _gender == null ||
         _locationController.text.isEmpty ||
         _sightingDate == null) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Please fill all fields")));
+          .showSnackBar(const SnackBar(content: Text("Please fill all required fields")));
       return;
     }
 
     final sightingData = {
       "name": _nameController.text.trim(),
       "age": _ageController.text.trim(),
+      "category": _gender,
       "location": _locationController.text.trim(),
       "date": DateFormat('yyyy-MM-dd').format(_sightingDate!),
-      "notes": _notesController.text.trim(),
+      "description": _notesController.text.trim(),
+      "contact": _contactController.text.trim(),
+      "relation": _relationController.text.trim(),
       "addedBy": {
         "uid": user.uid,
         "email": user.email,
@@ -79,6 +86,17 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
   }
 
   @override
+  void dispose() {
+    _nameController.dispose();
+    _ageController.dispose();
+    _locationController.dispose();
+    _notesController.dispose();
+    _contactController.dispose();
+    _relationController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Report Person Sighting")),
@@ -97,6 +115,27 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
             ),
             const SizedBox(height: 15),
 
+            // Gender dropdown
+            DropdownButtonFormField<String>(
+              value: _gender,
+              decoration: const InputDecoration(
+                labelText: "Gender",
+                border: OutlineInputBorder(),
+              ),
+              items: ["Male", "Female", "Other"]
+                  .map((gender) => DropdownMenuItem(
+                        value: gender,
+                        child: Text(gender),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                setState(() {
+                  _gender = val;
+                });
+              },
+            ),
+            const SizedBox(height: 15),
+
             // Age
             TextField(
               controller: _ageController,
@@ -111,8 +150,30 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
             // Location
             TextField(
               controller: _locationController,
+              maxLines: 2,
               decoration: const InputDecoration(
                 labelText: "Location Seen",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Contact (optional)
+            TextField(
+              controller: _contactController,
+              decoration: const InputDecoration(
+                labelText: "Contact Number (optional)",
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 15),
+
+            // Relation (optional)
+            TextField(
+              controller: _relationController,
+              decoration: const InputDecoration(
+                labelText: "Relation (optional)",
                 border: OutlineInputBorder(),
               ),
             ),
@@ -138,11 +199,11 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
             // Notes
             TextField(
               controller: _notesController,
+              maxLines: 3,
               decoration: const InputDecoration(
                 labelText: "Additional Notes",
                 border: OutlineInputBorder(),
               ),
-              maxLines: 3,
             ),
             const SizedBox(height: 30),
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:missing_found_app/screens/main_screen.dart';
 import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -24,12 +25,14 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       // Navigate to HomeScreen with user info
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => HomeScreen(user: userCredential.user),
-        ),
-      );
+      // Navigate to MainScreen after successful login/signup
+Navigator.pushReplacement(
+  context,
+  MaterialPageRoute(
+    builder: (_) =>  MainScreen(),
+  ),
+);
+
     } on FirebaseAuthException catch (e) {
       String message = e.message ?? "Login failed";
       ScaffoldMessenger.of(context).showSnackBar(

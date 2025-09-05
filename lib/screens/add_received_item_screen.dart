@@ -15,11 +15,19 @@ class AddReceivedItemScreen extends StatefulWidget {
 
 class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
   final _itemNameController = TextEditingController();
+  final _descController = TextEditingController(); // Added description
   final _locationController = TextEditingController();
+  final _ownerNameController = TextEditingController();
+  final _contactPhoneController = TextEditingController();
+  final _serialController = TextEditingController();
 
   String? _category;
+  String? _condition;
   DateTime? _dateFound;
   File? _pickedImage;
+
+  final List<String> _categories = ["Electronics", "Jewelry", "Documents", "Other"];
+  final List<String> _conditions = ["New", "Used", "Damaged"];
 
   final ImagePicker _picker = ImagePicker();
 
@@ -56,8 +64,12 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
     }
 
     if (_itemNameController.text.isEmpty ||
+        _descController.text.isEmpty || // Check description
         _category == null ||
         _locationController.text.isEmpty ||
+        _ownerNameController.text.isEmpty ||
+        _contactPhoneController.text.isEmpty ||
+        _condition == null ||
         _dateFound == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill all fields")),
@@ -67,8 +79,13 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
 
     final receivedItemData = {
       "itemName": _itemNameController.text.trim(),
+      "description": _descController.text.trim(), // save description
       "category": _category,
-      "locationFound": _locationController.text.trim(),
+      "location": _locationController.text.trim(),
+      "ownerName": _ownerNameController.text.trim(),
+      "contactPhone": _contactPhoneController.text.trim(),
+      "serialNumber": _serialController.text.trim(),
+      "condition": _condition,
       "dateFound":
           _dateFound != null ? DateFormat('yyyy-MM-dd').format(_dateFound!) : null,
       "photo": _pickedImage?.path,
@@ -99,6 +116,17 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
   }
 
   @override
+  void dispose() {
+    _itemNameController.dispose();
+    _descController.dispose();
+    _locationController.dispose();
+    _ownerNameController.dispose();
+    _contactPhoneController.dispose();
+    _serialController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Add Received Item")),
@@ -117,6 +145,17 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
             ),
             const SizedBox(height: 15),
 
+            // Description
+            TextField(
+              controller: _descController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: "Description",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
             // Category Dropdown
             DropdownButtonFormField<String>(
               value: _category,
@@ -124,7 +163,7 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
                 labelText: "Category",
                 border: OutlineInputBorder(),
               ),
-              items: ["Electronics", "Jewelry", "Documents", "Other"]
+              items: _categories
                   .map((cat) => DropdownMenuItem(
                         value: cat,
                         child: Text(cat),
@@ -138,13 +177,65 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
             ),
             const SizedBox(height: 15),
 
-            // Location
+            // Location Found
             TextField(
               controller: _locationController,
               decoration: const InputDecoration(
-                labelText: "Location Found",
+                labelText: "Location Lost",
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 15),
+
+            // Owner Name
+            TextField(
+              controller: _ownerNameController,
+              decoration: const InputDecoration(
+                labelText: "Found By (Owner Name)",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Contact Phone
+            TextField(
+              controller: _contactPhoneController,
+              decoration: const InputDecoration(
+                labelText: "Contact Phone",
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 15),
+
+            // Serial/ID Number
+            TextField(
+              controller: _serialController,
+              decoration: const InputDecoration(
+                labelText: "Serial/ID Number (optional)",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Condition Dropdown
+            DropdownButtonFormField<String>(
+              value: _condition,
+              decoration: const InputDecoration(
+                labelText: "Condition",
+                border: OutlineInputBorder(),
+              ),
+              items: _conditions
+                  .map((cond) => DropdownMenuItem(
+                        value: cond,
+                        child: Text(cond),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                setState(() {
+                  _condition = val;
+                });
+              },
             ),
             const SizedBox(height: 15),
 

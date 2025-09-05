@@ -16,8 +16,12 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
   final TextEditingController _itemNameController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
+  final TextEditingController _ownerNameController = TextEditingController();
+  final TextEditingController _contactPhoneController = TextEditingController();
+  final TextEditingController _serialController = TextEditingController();
 
   String? _selectedCategory;
+  String? _condition;
   DateTime? _selectedDate;
   File? _pickedImage;
 
@@ -28,6 +32,8 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
     "Clothing",
     "Other"
   ];
+
+  final List<String> _conditions = ["New", "Used", "Damaged"];
 
   final ImagePicker _picker = ImagePicker();
 
@@ -65,7 +71,10 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
         _descController.text.isEmpty ||
         _selectedCategory == null ||
         _selectedDate == null ||
-        _locationController.text.isEmpty) {
+        _locationController.text.isEmpty ||
+        _ownerNameController.text.isEmpty ||
+        _contactPhoneController.text.isEmpty ||
+        _condition == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text("Please fill all fields")));
       return;
@@ -77,6 +86,10 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
       "category": _selectedCategory,
       "dateLost": DateFormat('yyyy-MM-dd').format(_selectedDate!),
       "location": _locationController.text.trim(),
+      "ownerName": _ownerNameController.text.trim(),
+      "contactPhone": _contactPhoneController.text.trim(),
+      "serialNumber": _serialController.text.trim(),
+      "condition": _condition,
       "photo": _pickedImage?.path,
       "addedBy": {
         "uid": user.uid,
@@ -101,6 +114,17 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text("Error: $e")));
     }
+  }
+
+  @override
+  void dispose() {
+    _itemNameController.dispose();
+    _descController.dispose();
+    _locationController.dispose();
+    _ownerNameController.dispose();
+    _contactPhoneController.dispose();
+    _serialController.dispose();
+    super.dispose();
   }
 
   @override
@@ -178,6 +202,58 @@ class _AddMissingItemScreenState extends State<AddMissingItemScreen> {
                 labelText: "Location Lost",
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 15),
+
+            // Owner Name
+            TextField(
+              controller: _ownerNameController,
+              decoration: const InputDecoration(
+                labelText: "Owner Name",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Contact Phone
+            TextField(
+              controller: _contactPhoneController,
+              decoration: const InputDecoration(
+                labelText: "Contact Phone",
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 15),
+
+            // Serial/ID Number
+            TextField(
+              controller: _serialController,
+              decoration: const InputDecoration(
+                labelText: "Serial/ID Number (optional)",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            // Condition Dropdown
+            DropdownButtonFormField<String>(
+              value: _condition,
+              decoration: const InputDecoration(
+                labelText: "Condition",
+                border: OutlineInputBorder(),
+              ),
+              items: _conditions
+                  .map((cond) => DropdownMenuItem(
+                        value: cond,
+                        child: Text(cond),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                setState(() {
+                  _condition = val;
+                });
+              },
             ),
             const SizedBox(height: 15),
 
