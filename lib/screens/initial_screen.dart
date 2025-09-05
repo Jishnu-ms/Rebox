@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart'; // ✅ needed for kIsWeb
+import 'package:flutter/foundation.dart'; // for kIsWeb
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:missing_found_app/screens/main_screen.dart';
@@ -13,28 +13,26 @@ class WelcomeScreen extends StatelessWidget {
   Future<UserCredential?> signInWithGoogle(BuildContext context) async {
     try {
       if (kIsWeb) {
-        // ✅ Web sign-in
+        // ✅ Web sign-in using Firebase popup
         GoogleAuthProvider googleProvider = GoogleAuthProvider();
         googleProvider.addScope('https://www.googleapis.com/auth/contacts.readonly');
 
         return await FirebaseAuth.instance.signInWithPopup(googleProvider);
       } else {
-        // ✅ Android / iOS sign-in
-        // final GoogleSignIn googleSignIn = GoogleSignIn(
-        //   scopes: ['email'], // mandatory now in v6.2.1
-        // );
+        // ✅ Android / iOS: use standard named constructor
+        final GoogleSignIn googleSignIn = GoogleSignIn.standard(scopes: ['email']);
 
-        // final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-        // if (googleUser == null) return null; // user canceled
+        final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+        if (googleUser == null) return null; // user canceled
 
-        // final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+        final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
 
-        // final credential = GoogleAuthProvider.credential(
-        //   accessToken: googleAuth.accessToken,
-        //   idToken: googleAuth.idToken,
-        // );
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
 
-        // return await FirebaseAuth.instance.signInWithCredential(credential);
+        return await FirebaseAuth.instance.signInWithCredential(credential);
       }
     } catch (e) {
       // Show error
@@ -113,7 +111,6 @@ class WelcomeScreen extends StatelessWidget {
                 onPressed: () async {
                   final userCredential = await signInWithGoogle(context);
                   if (userCredential != null) {
-                    // Navigate to HomeScreen if sign-in successful
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (_) => const MainScreen()),

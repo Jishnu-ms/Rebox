@@ -1,24 +1,11 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Missing & Found App">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -31,8 +18,35 @@
 
   <title>missing_found_app</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Firebase Web SDKs -->
+  <script type="module">
+    // Import Firebase modules
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+    // Your Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyAV-SL8wRXgPy6J9qvx3P6RAI8vgg4IS5Y",
+      authDomain: "found-app-1bcba.firebaseapp.com",
+      projectId: "found-app-1bcba",
+      storageBucket: "found-app-1bcba.firebasestorage.app",
+      messagingSenderId: "1030762134814",
+      appId: "1:1030762134814:web:89774e0416e22d923b9d0f"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    // Expose for Flutter Web
+    window.firebaseAuth = auth;
+    window.googleProvider = provider;
+  </script>
 </head>
 <body>
+  <!-- Flutter Web bootstrap -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
