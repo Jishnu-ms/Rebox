@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'; // for kIsWeb
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:missing_found_app/screens/main_screen.dart';
+import 'package:missing_found_app/screens/guestscreen.dart';
+import 'package:missing_found_app/screens/reports_screen.dart';
 import 'registration_screen.dart';
-import 'home_screen.dart';
+
+import 'main_screen.dart';
+ // <-- create this screen for guest view
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -116,6 +119,28 @@ class WelcomeScreen extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => const MainScreen()),
                     );
                   }
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // Continue as Guest
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 55),
+                  backgroundColor: Colors.grey[400],
+                  foregroundColor: Colors.black87,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text(
+                  "Continue as Guest",
+                  style: TextStyle(fontSize: 18),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => GuestReportsScreen()),
+                  );
                 },
               ),
             ],
