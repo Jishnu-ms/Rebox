@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -15,7 +14,7 @@ class AddMissingPersonScreen extends StatefulWidget {
 
 class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
   final _nameController = TextEditingController();
-  final _descController = TextEditingController(); // <-- Description controller
+  final _descController = TextEditingController();
   final _ageController = TextEditingController();
   final _lastSeenLocationController = TextEditingController();
   final _contactNameController = TextEditingController();
@@ -34,20 +33,15 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
     );
-    if (picked != null) {
-      setState(() {
-        _lastSeenDate = picked;
-      });
-    }
+    if (picked != null) setState(() => _lastSeenDate = picked);
   }
 
   Future<void> _pickImage() async {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      setState(() {
-        _pickedImage = File(image.path);
-      });
-    }
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
+    if (image != null) setState(() => _pickedImage = File(image.path));
   }
 
   Future<void> _submit() async {
@@ -60,7 +54,7 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
     }
 
     if (_nameController.text.isEmpty ||
-        _descController.text.isEmpty || // <-- Check description
+        _descController.text.isEmpty ||
         _ageController.text.isEmpty ||
         _gender == null ||
         _lastSeenDate == null ||
@@ -75,12 +69,10 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
 
     final missingPersonData = {
       "name": _nameController.text.trim(),
-      "description": _descController.text.trim(), // <-- Add description
+      "description": _descController.text.trim(),
       "age": _ageController.text.trim(),
       "gender": _gender,
-      "lastSeenDate": _lastSeenDate != null
-          ? DateFormat('yyyy-MM-dd').format(_lastSeenDate!)
-          : null,
+      "lastSeenDate": DateFormat('yyyy-MM-dd').format(_lastSeenDate!),
       "location": _lastSeenLocationController.text.trim(),
       "contactName": _contactNameController.text.trim(),
       "contactPhone": _contactPhoneController.text.trim(),
@@ -105,131 +97,111 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
 
       Navigator.pop(context);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
     }
+  }
+
+  InputDecoration _buildInputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.teal, width: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Add Missing Person")),
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text("Add Missing Person"),
+        backgroundColor: Colors.teal,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Name
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: "Full Name",
-                border: OutlineInputBorder(),
-              ),
+              decoration: _buildInputDecoration("Full Name"),
             ),
             const SizedBox(height: 15),
-
-            // Description
             TextField(
               controller: _descController,
-              decoration: const InputDecoration(
-                labelText: "Description",
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 3, // Multi-line input
+              maxLines: 3,
+              decoration: _buildInputDecoration("Description"),
             ),
             const SizedBox(height: 15),
-
-            // Age
             TextField(
               controller: _ageController,
-              decoration: const InputDecoration(
-                labelText: "Age",
-                border: OutlineInputBorder(),
-              ),
               keyboardType: TextInputType.number,
+              decoration: _buildInputDecoration("Age"),
             ),
             const SizedBox(height: 15),
-
-            // Gender dropdown
             DropdownButtonFormField<String>(
               value: _gender,
-              decoration: const InputDecoration(
-                labelText: "Gender",
-                border: OutlineInputBorder(),
-              ),
+              decoration: _buildInputDecoration("Gender"),
               items: ["Male", "Female", "Other"]
-                  .map((gender) => DropdownMenuItem(
-                        value: gender,
-                        child: Text(gender),
-                      ))
+                  .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                   .toList(),
-              onChanged: (val) {
-                setState(() {
-                  _gender = val;
-                });
-              },
+              onChanged: (val) => setState(() => _gender = val),
             ),
             const SizedBox(height: 15),
-
-            // Date picker
             InkWell(
               onTap: _pickDate,
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: "Last Seen Date",
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _buildInputDecoration("Last Seen Date"),
                 child: Text(
                   _lastSeenDate == null
                       ? "Select Date"
                       : DateFormat.yMMMd().format(_lastSeenDate!),
+                  style: const TextStyle(fontSize: 16),
                 ),
               ),
             ),
             const SizedBox(height: 15),
-
-            // Last seen location
             TextField(
               controller: _lastSeenLocationController,
-              decoration: const InputDecoration(
-                labelText: "Last Seen Location",
-                border: OutlineInputBorder(),
-              ),
+              decoration: _buildInputDecoration("Last Seen Location"),
             ),
             const SizedBox(height: 15),
-
-            // Contact person name
             TextField(
               controller: _contactNameController,
-              decoration: const InputDecoration(
-                labelText: "Contact Person Name",
-                border: OutlineInputBorder(),
-              ),
+              decoration: _buildInputDecoration("Contact Person Name"),
             ),
             const SizedBox(height: 15),
-
-            // Contact phone
             TextField(
               controller: _contactPhoneController,
-              decoration: const InputDecoration(
-                labelText: "Contact Phone",
-                border: OutlineInputBorder(),
-              ),
               keyboardType: TextInputType.phone,
+              decoration: _buildInputDecoration("Contact Phone"),
             ),
-            const SizedBox(height: 20),
-
-            // Photo Upload
+            const SizedBox(height: 15),
             Row(
               children: [
                 ElevatedButton.icon(
                   onPressed: _pickImage,
                   icon: const Icon(Icons.photo),
-                  label: const Text("Upload Photo"),
+                  label: const Text("Upload Photo", style: TextStyle(fontSize: 16,color: Colors.white, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+                  ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 15),
                 _pickedImage != null
                     ? CircleAvatar(
                         radius: 30,
@@ -239,20 +211,19 @@ class _AddMissingPersonScreenState extends State<AddMissingPersonScreen> {
               ],
             ),
             const SizedBox(height: 30),
-
-            // Submit button
             ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                backgroundColor: Colors.teal,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
               onPressed: _submit,
-              child: const Text(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.teal,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 4,
+              ),
+               child: const Text(
                 "Submit",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 16,color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ],

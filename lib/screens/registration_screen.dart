@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:missing_found_app/screens/home_screen.dart';
+import 'package:missing_found_app/screens/main_screen.dart';
 import 'login_screen.dart';
 
 class RegistrationScreen extends StatefulWidget {
@@ -15,116 +16,161 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final emailController = TextEditingController();
   final contactController = TextEditingController();
   final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
 
   bool isLoading = false;
 
- Future<void> registerUser() async {
-  setState(() => isLoading = true);
-  try {
-    // Create user with email & password
-    UserCredential userCredential = await FirebaseAuth.instance
-        .createUserWithEmailAndPassword(
-      email: emailController.text.trim(),
-      password: passwordController.text.trim(),
-    );
+  Future<void> registerUser() async {
+    if (passwordController.text != confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Passwords do not match")),
+      );
+      return;
+    }
 
-    // Update display name
-    await userCredential.user?.updateDisplayName(nameController.text.trim());
+    setState(() => isLoading = true);
+    try {
+      UserCredential userCredential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
 
-    // Optional: Save contact number in Firestore (if needed)
-    // await FirebaseFirestore.instance
-    //     .collection('users')
-    //     .doc(userCredential.user!.uid)
-    //     .set({'name': nameController.text.trim(), 'contact': contactController.text.trim()});
+      await userCredential.user
+          ?.updateDisplayName(nameController.text.trim());
 
-    // Navigate to HomeScreen and pass current user
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => HomeScreen(
-          user: userCredential.user, // Pass the Firebase user
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HomeScreen(user: userCredential.user),
         ),
+      );
+    } on FirebaseAuthException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? "Registration failed")),
+      );
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  InputDecoration buildInputDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: Colors.teal),
+      filled: true,
+      fillColor: Colors.white,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Colors.teal, width: 2),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.grey.shade300),
       ),
     );
-  } on FirebaseAuthException catch (e) {
-    String message = e.message ?? "Registration failed";
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  } finally {
-    setState(() => isLoading = false);
   }
-}
-
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Registration")),
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text("Register"),
+        backgroundColor: Colors.teal,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Text(
+              "Create Account",
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.teal,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              "Join now and start tracking missing & found items",
+              style: TextStyle(fontSize: 16, color: Colors.black87),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 30),
+
+            // Name
             TextField(
               controller: nameController,
-              decoration: InputDecoration(
-                labelText: "Full Name",
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                prefixIcon: const Icon(Icons.person),
-              ),
+              decoration: buildInputDecoration("Full Name", Icons.person),
             ),
-            const SizedBox(height: 15),
+            const SizedBox(height: 16),
+
+            // Email
             TextField(
               controller: emailController,
-              decoration: InputDecoration(
-                labelText: "Email",
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                prefixIcon: const Icon(Icons.email),
-              ),
+              decoration: buildInputDecoration("Email", Icons.email),
               keyboardType: TextInputType.emailAddress,
             ),
-            const SizedBox(height: 15),
+            const SizedBox(height: 16),
+
+            // Contact
             TextField(
               controller: contactController,
-              decoration: InputDecoration(
-                labelText: "Contact Number",
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                prefixIcon: const Icon(Icons.phone),
-              ),
+              decoration: buildInputDecoration("Contact Number", Icons.phone),
               keyboardType: TextInputType.phone,
             ),
-            const SizedBox(height: 15),
+            const SizedBox(height: 16),
+
+            // Password
             TextField(
               controller: passwordController,
-              decoration: InputDecoration(
-                labelText: "Password",
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                prefixIcon: const Icon(Icons.lock),
-              ),
+              decoration: buildInputDecoration("Password", Icons.lock),
               obscureText: true,
             ),
-            const SizedBox(height: 25),
+            const SizedBox(height: 16),
+
+            // Confirm Password
+            TextField(
+              controller: confirmPasswordController,
+              decoration:
+                  buildInputDecoration("Confirm Password", Icons.lock_outline),
+              obscureText: true,
+            ),
+            const SizedBox(height: 30),
+
+            // Register Button
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              backgroundColor: Colors.teal,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              onPressed: isLoading ? null : registerUser,
+              shadowColor: Colors.tealAccent,
+              elevation: 6,
+              ),
+              onPressed: isLoading
+                ? null
+                : () {
+                  Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => MainScreen()),
+                  );
+                },
               child: isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text(
-                      "Register",
-                      style: TextStyle(fontSize: 16),
-                    ),
+                ? const CircularProgressIndicator(color: Colors.white)
+                : const Text(
+                  "Register",
+                  style: TextStyle(fontSize: 18, color: Colors.white),
+                ),
             ),
             const SizedBox(height: 20),
+
+            // Already have account
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -136,8 +182,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       MaterialPageRoute(builder: (_) => const LoginScreen()),
                     );
                   },
-                  child: const Text("Login"),
-                )
+                  child: const Text(
+                    "Login",
+                    style: TextStyle(color: Colors.teal),
+                  ),
+                ),
               ],
             ),
           ],

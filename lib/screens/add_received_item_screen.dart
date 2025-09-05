@@ -15,7 +15,7 @@ class AddReceivedItemScreen extends StatefulWidget {
 
 class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
   final _itemNameController = TextEditingController();
-  final _descController = TextEditingController(); // Added description
+  final _descController = TextEditingController();
   final _locationController = TextEditingController();
   final _ownerNameController = TextEditingController();
   final _contactPhoneController = TextEditingController();
@@ -38,20 +38,15 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
     );
-    if (picked != null) {
-      setState(() {
-        _dateFound = picked;
-      });
-    }
+    if (picked != null) setState(() => _dateFound = picked);
   }
 
   Future<void> _pickImage() async {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      setState(() {
-        _pickedImage = File(image.path);
-      });
-    }
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
+    if (image != null) setState(() => _pickedImage = File(image.path));
   }
 
   Future<void> _submit() async {
@@ -64,7 +59,7 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
     }
 
     if (_itemNameController.text.isEmpty ||
-        _descController.text.isEmpty || // Check description
+        _descController.text.isEmpty ||
         _category == null ||
         _locationController.text.isEmpty ||
         _ownerNameController.text.isEmpty ||
@@ -79,15 +74,14 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
 
     final receivedItemData = {
       "itemName": _itemNameController.text.trim(),
-      "description": _descController.text.trim(), // save description
+      "description": _descController.text.trim(),
       "category": _category,
       "location": _locationController.text.trim(),
       "ownerName": _ownerNameController.text.trim(),
       "contactPhone": _contactPhoneController.text.trim(),
       "serialNumber": _serialController.text.trim(),
       "condition": _condition,
-      "dateFound":
-          _dateFound != null ? DateFormat('yyyy-MM-dd').format(_dateFound!) : null,
+      "dateFound": DateFormat('yyyy-MM-dd').format(_dateFound!),
       "photo": _pickedImage?.path,
       "addedBy": {
         "uid": user.uid,
@@ -109,186 +103,103 @@ class _AddReceivedItemScreenState extends State<AddReceivedItemScreen> {
 
       Navigator.pop(context);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Error: $e")));
     }
   }
 
-  @override
-  void dispose() {
-    _itemNameController.dispose();
-    _descController.dispose();
-    _locationController.dispose();
-    _ownerNameController.dispose();
-    _contactPhoneController.dispose();
-    _serialController.dispose();
-    super.dispose();
+  InputDecoration _inputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.teal, width: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Add Received Item")),
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text("Add Received Item"),
+        backgroundColor: Colors.teal,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Item Name
-            TextField(
-              controller: _itemNameController,
-              decoration: const InputDecoration(
-                labelText: "Item Name",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _itemNameController, decoration: _inputDecoration("Item Name")),
             const SizedBox(height: 15),
-
-            // Description
-            TextField(
-              controller: _descController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: "Description",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _descController, maxLines: 3, decoration: _inputDecoration("Description")),
             const SizedBox(height: 15),
-
-            // Category Dropdown
             DropdownButtonFormField<String>(
               value: _category,
-              decoration: const InputDecoration(
-                labelText: "Category",
-                border: OutlineInputBorder(),
-              ),
-              items: _categories
-                  .map((cat) => DropdownMenuItem(
-                        value: cat,
-                        child: Text(cat),
-                      ))
-                  .toList(),
-              onChanged: (val) {
-                setState(() {
-                  _category = val;
-                });
-              },
+              decoration: _inputDecoration("Category"),
+              items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+              onChanged: (val) => setState(() => _category = val),
             ),
             const SizedBox(height: 15),
-
-            // Location Found
-            TextField(
-              controller: _locationController,
-              decoration: const InputDecoration(
-                labelText: "Location Lost",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _locationController, decoration: _inputDecoration("Location Found")),
             const SizedBox(height: 15),
-
-            // Owner Name
-            TextField(
-              controller: _ownerNameController,
-              decoration: const InputDecoration(
-                labelText: "Found By (Owner Name)",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _ownerNameController, decoration: _inputDecoration("Found By (Owner Name)")),
             const SizedBox(height: 15),
-
-            // Contact Phone
-            TextField(
-              controller: _contactPhoneController,
-              decoration: const InputDecoration(
-                labelText: "Contact Phone",
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.phone,
-            ),
+            TextField(controller: _contactPhoneController, decoration: _inputDecoration("Contact Phone"), keyboardType: TextInputType.phone),
             const SizedBox(height: 15),
-
-            // Serial/ID Number
-            TextField(
-              controller: _serialController,
-              decoration: const InputDecoration(
-                labelText: "Serial/ID Number (optional)",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _serialController, decoration: _inputDecoration("Serial/ID Number (optional)")),
             const SizedBox(height: 15),
-
-            // Condition Dropdown
             DropdownButtonFormField<String>(
               value: _condition,
-              decoration: const InputDecoration(
-                labelText: "Condition",
-                border: OutlineInputBorder(),
-              ),
-              items: _conditions
-                  .map((cond) => DropdownMenuItem(
-                        value: cond,
-                        child: Text(cond),
-                      ))
-                  .toList(),
-              onChanged: (val) {
-                setState(() {
-                  _condition = val;
-                });
-              },
+              decoration: _inputDecoration("Condition"),
+              items: _conditions.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+              onChanged: (val) => setState(() => _condition = val),
             ),
             const SizedBox(height: 15),
-
-            // Date Picker
             InkWell(
               onTap: _pickDate,
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: "Date Found",
-                  border: OutlineInputBorder(),
-                ),
-                child: Text(
-                  _dateFound == null
-                      ? "Select Date"
-                      : DateFormat.yMMMd().format(_dateFound!),
-                ),
+                decoration: _inputDecoration("Date Found"),
+                child: Text(_dateFound == null ? "Select Date" : DateFormat.yMMMd().format(_dateFound!)),
               ),
             ),
             const SizedBox(height: 15),
-
-            // Photo Upload
             Row(
               children: [
                 ElevatedButton.icon(
                   onPressed: _pickImage,
                   icon: const Icon(Icons.photo),
-                  label: const Text("Upload Photo"),
+                  label: const Text("Upload Photo", style: TextStyle(fontSize: 16,color: Colors.white, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+                  ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 15),
                 _pickedImage != null
-                    ? CircleAvatar(
-                        radius: 30,
-                        backgroundImage: FileImage(_pickedImage!),
-                      )
+                    ? CircleAvatar(radius: 30, backgroundImage: FileImage(_pickedImage!))
                     : const Text("No photo selected"),
               ],
             ),
             const SizedBox(height: 30),
-
-            // Submit Button
             ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                backgroundColor: Colors.teal,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
               onPressed: _submit,
-              child: const Text(
-                "Submit",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.teal,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                elevation: 4,
               ),
+              child: const Text("Submit", style: TextStyle(fontSize: 16,color: Colors.white, fontWeight: FontWeight.bold)),
             ),
           ],
         ),

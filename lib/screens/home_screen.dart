@@ -17,7 +17,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 3; // Home tab by default
+  int _selectedIndex = 3; // add tab by default
 
   void _onNavTap(int index) {
     final user = widget.user;
@@ -86,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
         elevation: 0,
         backgroundColor: Colors.teal,
         title: Text(
-          "Welcome, ${widget.user?.displayName ?? 'User'}",
+          "Add a Report",
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,

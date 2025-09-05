@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 class ReportSightingScreen extends StatefulWidget {
   const ReportSightingScreen({super.key});
@@ -17,9 +19,11 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _contactController = TextEditingController();
   final TextEditingController _relationController = TextEditingController();
-
+ final ImagePicker _picker = ImagePicker();
   String? _gender;
   DateTime? _sightingDate;
+
+    File? _pickedImage;
 
   Future<void> _pickDate() async {
     final DateTime? picked = await showDatePicker(
@@ -28,9 +32,15 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
     );
-    if (picked != null) {
-      setState(() => _sightingDate = picked);
-    }
+    if (picked != null) setState(() => _sightingDate = picked);
+  }
+
+    Future<void> _pickImage() async {
+    final XFile? image = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
+    if (image != null) setState(() => _pickedImage = File(image.path));
   }
 
   Future<void> _submit() async {
@@ -46,8 +56,8 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
         _gender == null ||
         _locationController.text.isEmpty ||
         _sightingDate == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Please fill all required fields")));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please fill all required fields")));
       return;
     }
 
@@ -85,142 +95,97 @@ class _ReportSightingScreenState extends State<ReportSightingScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _ageController.dispose();
-    _locationController.dispose();
-    _notesController.dispose();
-    _contactController.dispose();
-    _relationController.dispose();
-    super.dispose();
+  InputDecoration _inputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.teal, width: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Report Person Sighting")),
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        title: const Text("Report Person Sighting"),
+        backgroundColor: Colors.teal,
+        elevation: 0,
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Name
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: "Person's Name",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _nameController, decoration: _inputDecoration("Person's Name")),
             const SizedBox(height: 15),
-
-            // Gender dropdown
             DropdownButtonFormField<String>(
               value: _gender,
-              decoration: const InputDecoration(
-                labelText: "Gender",
-                border: OutlineInputBorder(),
-              ),
+              decoration: _inputDecoration("Gender"),
               items: ["Male", "Female", "Other"]
-                  .map((gender) => DropdownMenuItem(
-                        value: gender,
-                        child: Text(gender),
-                      ))
+                  .map((gender) => DropdownMenuItem(value: gender, child: Text(gender)))
                   .toList(),
-              onChanged: (val) {
-                setState(() {
-                  _gender = val;
-                });
-              },
+              onChanged: (val) => setState(() => _gender = val),
             ),
             const SizedBox(height: 15),
-
-            // Age
-            TextField(
-              controller: _ageController,
-              decoration: const InputDecoration(
-                labelText: "Age / Approximate Age",
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.number,
-            ),
+            TextField(controller: _ageController, decoration: _inputDecoration("Age / Approximate Age"), keyboardType: TextInputType.number),
             const SizedBox(height: 15),
-
-            // Location
-            TextField(
-              controller: _locationController,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: "Location Seen",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _locationController, decoration: _inputDecoration("Location Seen"), maxLines: 2),
             const SizedBox(height: 15),
-
-            // Contact (optional)
-            TextField(
-              controller: _contactController,
-              decoration: const InputDecoration(
-                labelText: "Contact Number (optional)",
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.phone,
-            ),
+            TextField(controller: _contactController, decoration: _inputDecoration("Contact Number (optional)"), keyboardType: TextInputType.phone),
             const SizedBox(height: 15),
-
-            // Relation (optional)
-            TextField(
-              controller: _relationController,
-              decoration: const InputDecoration(
-                labelText: "Relation (optional)",
-                border: OutlineInputBorder(),
-              ),
-            ),
+            TextField(controller: _relationController, decoration: _inputDecoration("Relation (optional)")),
             const SizedBox(height: 15),
-
-            // Date Picker
             InkWell(
               onTap: _pickDate,
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: "Date of Sighting",
-                  border: OutlineInputBorder(),
-                ),
-                child: Text(
-                  _sightingDate == null
-                      ? "Select Date"
-                      : DateFormat.yMMMd().format(_sightingDate!),
-                ),
+                decoration: _inputDecoration("Date of Sighting"),
+                child: Text(_sightingDate == null ? "Select Date" : DateFormat.yMMMd().format(_sightingDate!)),
               ),
             ),
             const SizedBox(height: 15),
-
-            // Notes
-            TextField(
-              controller: _notesController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: "Additional Notes",
-                border: OutlineInputBorder(),
-              ),
+            TextField(controller: _notesController, decoration: _inputDecoration("Additional Notes"), maxLines: 3),
+            
+                const SizedBox(width: 15),
+                const SizedBox(height: 15),
+                  Row(
+              children: [
+                ElevatedButton.icon(
+                  onPressed: _pickImage,
+                  icon: const Icon(Icons.photo),
+                  label: const Text("Upload Photo", style: TextStyle(fontSize: 16,color: Colors.white, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+                  ),
+                ),
+                const SizedBox(width: 15),
+                _pickedImage != null
+                    ? CircleAvatar(radius: 30, backgroundImage: FileImage(_pickedImage!))
+                    : const Text("No photo selected"),
+              ],
             ),
-            const SizedBox(height: 30),
-
-            // Submit Button
+            const SizedBox(height: 15),
             ElevatedButton(
               onPressed: _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.teal,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                elevation: 4,
               ),
-              child: const Text(
-                "Submit",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+
+
+              child: const Text("Submit",  style: TextStyle(fontSize: 16,color: Colors.white, fontWeight: FontWeight.bold)),
             ),
           ],
         ),

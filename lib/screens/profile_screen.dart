@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:missing_found_app/screens/initial_screen.dart';
 import 'home_screen.dart';
 import 'reports_screen.dart';
+
+import '../widgets/ProfileField.dart';
 
 class ProfileScreen extends StatefulWidget {
   final User? user;
@@ -13,10 +17,31 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   int _selectedIndex = 4; // Profile tab
+  String _phoneNumber = "Loading...";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPhoneNumber();
+  }
+
+  Future<void> _loadPhoneNumber() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      final doc =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (doc.exists && doc.data()?['phone'] != null) {
+        setState(() => _phoneNumber = doc['phone']);
+      } else {
+        setState(() => _phoneNumber = "Not set");
+      }
+    } else {
+      setState(() => _phoneNumber = "Not set");
+    }
+  }
 
   void _onNavTap(int index) {
     setState(() => _selectedIndex = index);
-
     final user = FirebaseAuth.instance.currentUser;
 
     switch (index) {
@@ -39,12 +64,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _confirmLogout() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Confirm Logout"),
+        content: const Text(
+          "Are you sure you want to log out? You will need to sign in again to access your account.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text("Cancel",style:TextStyle(color: Colors.black)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+            ),
+            child: const Text("Logout",style:TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      await FirebaseAuth.instance.signOut();
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+        (route) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = widget.user ?? FirebaseAuth.instance.currentUser;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F9),
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text("Profile"),
         backgroundColor: Colors.teal,
@@ -55,12 +113,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
+            /// Profile Card
             Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
               elevation: 4,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               color: Colors.white,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
                 child: Column(
                   children: [
                     CircleAvatar(
@@ -70,7 +131,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         user?.displayName != null
                             ? user!.displayName![0].toUpperCase()
                             : 'U',
-                        style: const TextStyle(fontSize: 40, color: Colors.teal),
+                        style: const TextStyle(
+                          fontSize: 40,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.teal,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 15),
@@ -95,9 +160,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 20),
+
+            /// Account Info Card
             Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               color: Colors.white,
               child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -106,114 +174,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ProfileField(
                       icon: Icons.phone,
                       label: "Phone",
-                      value: user?.phoneNumber ?? "Not set",
-                    ),
-                    const Divider(),
-                    ProfileField(
-                      icon: Icons.verified_user,
-                      label: "UID",
-                      value: user?.uid ?? "Not set",
-                    ),
-                    const Divider(),
-                    ProfileField(
-                      icon: Icons.calendar_today,
-                      label: "Account Created",
-                      value: user?.metadata.creationTime?.toLocal().toString().split(' ')[0] ?? "Unknown",
-                    ),
-                    const Divider(),
-                    ProfileField(
-                      icon: Icons.update,
-                      label: "Last Sign-in",
-                      value: user?.metadata.lastSignInTime?.toLocal().toString().split(' ')[0] ?? "Unknown",
+                      value: _phoneNumber,
                     ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 20),
+
+            /// Settings & Other Options
             Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.settings, color: Colors.teal),
-                      title: const Text("Settings"),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () {},
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.settings, color: Colors.teal),
+                    title: const Text("Settings"),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {},
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip, color: Colors.teal),
+                    title: const Text("Privacy Policy"),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      // TODO: Navigate to privacy policy screen
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading:
+                        const Icon(Icons.help_outline, color: Colors.teal),
+                    title: const Text("Help & Support"),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {},
+                  ),
+                  const Divider(height: 1),
+
+                  /// Logout (Red field with warning)
+                  ListTile(
+                    leading: const Icon(Icons.logout, color: Colors.redAccent),
+                    title: const Text(
+                      "Logout",
+                      style: TextStyle(color: Colors.redAccent),
                     ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.help_outline, color: Colors.teal),
-                      title: const Text("Help & Support"),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () {},
-                    ),
-                  ],
-                ),
+                    trailing: const Icon(Icons.arrow_forward_ios,
+                        size: 16, color: Colors.redAccent),
+                    onTap: _confirmLogout,
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 30),
-            Center(
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  await FirebaseAuth.instance.signOut();
-                  Navigator.pushNamedAndRemoveUntil(
-                      context, '/registration', (route) => false);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal,
-                  padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 40),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                  elevation: 3,
-                ),
-                icon: const Icon(Icons.logout),
-                label: const Text("Logout"),
-              ),
-            ),
           ],
         ),
       ),
-     
-    );
-  }
-}
-
-class ProfileField extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const ProfileField({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: Colors.teal, size: 22),
-        const SizedBox(width: 12),
-        Text(
-          "$label:",
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 16, color: Colors.black87),
-            overflow: TextOverflow.ellipsis,
-          ),
-
-        ),
-      ],
     );
   }
 }
